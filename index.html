@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tilawa</title>
+<meta name="theme-color" content="#0E2A2B">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Figtree:wght@400;600&display=swap">
+<style>
+:root{--bg:#0E2A2B;--panel:#153739;--ink:#EAF2EF;--dim:#8FA8A5;--gold:#E3B45A;--ok:#5FC59A;--bad:#E8756A;--miss:#6F8886}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Figtree,system-ui,sans-serif}
+body{padding:env(safe-area-inset-top) 0 calc(120px + env(safe-area-inset-bottom))}
+header{padding:16px 18px 4px;display:flex;justify-content:space-between;align-items:baseline}
+h1{font-size:20px;margin:0;font-weight:600}
+#streak{color:var(--gold);font-size:14px}
+.controls{display:grid;grid-template-columns:1fr 84px 84px;gap:8px;padding:12px 18px}
+select{background:var(--panel);color:var(--ink);border:1px solid #24504f;border-radius:10px;padding:11px 8px;font:inherit;font-size:15px;width:100%}
+#text{direction:rtl;text-align:justify;font-family:"Amiri Quran",serif;font-size:30px;line-height:2.5;padding:8px 20px}
+.w{color:var(--ink);transition:color .15s;border-radius:6px}
+.w.ok{color:var(--ok)}.w.miss{color:var(--miss);text-decoration:line-through;text-decoration-thickness:1px}
+.w.bad{color:var(--bad)}.w.cur{box-shadow:0 3px 0 var(--gold)}
+.end{color:var(--gold);font-size:22px}
+#msg{padding:0 20px;color:var(--dim);font-size:14px;min-height:20px}
+#bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:14px;justify-content:center;align-items:center;padding:14px 18px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 35%)}
+#mic{width:72px;height:72px;border-radius:50%;border:0;background:var(--gold);color:#1a1405;font:600 14px Figtree,sans-serif}
+#mic.on{background:var(--bad);color:#fff;animation:p 1.4s ease-in-out infinite}
+#hide,#tj,#remBtn{background:none;border:1px solid #24504f;color:var(--dim);border-radius:22px;padding:12px 18px;font:inherit}
+#hide.on,#tj.on,#remBtn.on{border-color:var(--gold);color:var(--gold)}
+#text.hide .w:not(.ok):not(.miss):not(.bad){color:transparent;text-shadow:0 0 14px #8FA8A5}
+:root{--tg:#F2A65A;--tq:#6CB6FF;--tm:#E88DB0;--ti:#B58CFF;--td:#D8C98A;--tb:#7FD6E8;--tx:#6F8886}
+.opts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:0 18px 8px}
+.opts button,.opts input{padding:9px 14px;font-size:14px}
+.opts input{background:var(--panel);color:var(--ink);border:1px solid #24504f;border-radius:22px;font-family:inherit;color-scheme:dark}
+#score{padding:0 18px;color:var(--dim);font-size:14px}
+#legend{padding:0 18px;color:var(--dim);font-size:14px}
+.lg{display:flex;flex-wrap:wrap;gap:6px 14px;padding:6px 0 10px}
+.lg .t-g{color:var(--tg)}
+#text.tj .w:not(.ok):not(.bad):not(.miss) .t-g{color:var(--tg)}
+.lg .t-q{color:var(--tq)}
+#text.tj .w:not(.ok):not(.bad):not(.miss) .t-q{color:var(--tq)}
+.lg .t-m{color:var(--tm)}
+#text.tj .w:not(.ok):not(.bad):not(.miss) .t-m{color:var(--tm)}
+.lg .t-i{color:var(--ti)}
+#text.tj .w:not(.ok):not(.bad):not(.miss) .t-i{color:var(--ti)}
+.lg .t-d{color:var(--td)}
+#text.tj .w:not(.ok):not(.bad):not(.miss) .t-d{color:var(--td)}
+.lg .t-b{color:var(--tb)}
+#text.tj .w:not(.ok):not(.bad):not(.miss) .t-b{color:var(--tb)}
+.lg .t-x{color:var(--tx)}
+#text.tj .w:not(.ok):not(.bad):not(.miss) .t-x{color:var(--tx)}
+#text.hide .w:not(.ok):not(.miss):not(.bad) .t{color:transparent !important}
+#reset{background:none;border:1px solid #24504f;color:var(--dim);border-radius:22px;padding:12px 18px;font:inherit}
+@keyframes p{50%{box-shadow:0 0 0 12px #e8756a33}}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){#mic.on{animation:none}}
+</style>
+</head>
+<body>
+<header><h1>Tilawa</h1><span id="streak"></span></header>
+<div id="score"></div>
+<div class="controls">
+  <select id="surah" aria-label="Surah"></select>
+  <select id="from" aria-label="From ayah"></select>
+  <select id="to" aria-label="To ayah"></select>
+</div>
+<div class="opts"><button id="hide">Hide: off</button><button id="tj">Tajweed: off</button><span id="rem" hidden><input type="time" id="remTime" value="20:00" aria-label="Reminder time"> <button id="remBtn">Reminder: off</button></span></div>
+<details id="legend" hidden><summary>Tajweed colors</summary><div class="lg"><span class="t-g">Ghunnah</span><span class="t-q">Qalqalah</span><span class="t-m">Madd (prolongation)</span><span class="t-i">Ikhfa</span><span class="t-d">Idgham</span><span class="t-b">Iqlab</span><span class="t-x">Silent letters</span></div></details>
+<div id="msg"></div>
+<div id="text" dir="rtl"></div>
+<div id="bar"><button id="reset">Start over</button><button id="mic">Recite</button></div>
+<script src="quran.js"></script>
+<script>
+const $=s=>document.querySelector(s), API='https://api.alquran.cloud/v1/';
+const TJ=/\[([a-z])(?::\d+)?\[([^\]]*)\]/g,GROUP={g:'g',q:'q',n:'m',p:'m',m:'m',o:'m',f:'i',c:'i',a:'d',u:'d',d:'d',b:'d',w:'d',i:'b',h:'x',s:'x',l:'x'};
+const strip=t=>t.replace(TJ,'$2').replace(/[\[\]]/g,'');
+const html=t=>t.replace(TJ,(_,c,x)=>`<span class="t t-${GROUP[c]||'x'}">${x}</span>`).replace(/[\[\]]/g,'');
+const norm=w=>w.replace(/[\u0640\u064B-\u065F\u0670\u06D6-\u06ED\u08D3-\u08FF]/g,'').replace(/[آأإٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[^\u0621-\u064A]/g,'');
+const ar=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
+function sim(a,b){if(a===b)return 1;const m=a.length,n=b.length;if(!m||!n)return 0;let p=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return 1-p[n]/Math.max(m,n)}
+const store={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+async function api(path){if(window.QURAN){if(path==='surah')return QURAN.map(x=>({number:x.n,name:x.name,englishName:x.en}));const m=path.match(/^surah\/(\d+)\/(.+)$/);if(m){const q=QURAN[m[1]-1];return{ayahs:(m[2]==='quran-tajweed'?(q.tj||[]):q.ayahs).map(t=>({text:t}))}}}const k='c:'+path;try{const r=await fetch(API+path);const j=await r.json();store.set(k,j.data);return j.data}catch{const c=store.get(k,null);if(c)return c;throw new Error('offline')}}
+
+let tj=[],counted={ok:0,t:0},surahs=[],ayahs=[],words=[],base={states:[],p:0},cur={st:[],p:0},rec=null,listening=false;
+const NATIVE=!!window.Native;
+const SR=NATIVE||window.SpeechRecognition||window.webkitSpeechRecognition;
+
+function paintStreak(){const s=store.get('streak',{n:0,d:''});$('#streak').textContent=s.n?`${s.n}-day streak`:''}
+const dayKey=()=>new Date().toLocaleDateString('en-CA');
+function paintScore(){const d=store.get('days',{})[dayKey()]||{ok:0,t:0};$('#score').textContent=d.t?`Today: ${d.ok} words correct, ${Math.round(d.ok/d.t*100)}% accuracy`:'Today: no recitation yet'}
+function tally(){const ok=cur.st.filter(x=>x==='ok').length,t=cur.st.filter(Boolean).length,dok=ok-counted.ok,dt=t-counted.t;if(dok<0||dt<=0&&dok<=0)return;counted={ok,t};
+  const days=store.get('days',{}),k=dayKey(),d=days[k]||{ok:0,t:0};d.ok+=dok;d.t+=dt;days[k]=d;store.set('days',days);paintScore();
+  if(dok>0){bumpStreak();if(NATIVE&&Native.markDone)try{Native.markDone(k)}catch{}}}
+function bumpStreak(){const s=store.get('streak',{n:0,d:''}),t=new Date().toDateString(),y=new Date(Date.now()-864e5).toDateString();if(s.d===t)return;store.set('streak',{n:s.d===y?s.n+1:1,d:t});paintStreak()}
+
+async function init(){
+  paintStreak();paintScore();
+  if(!SR){$('#msg').textContent='Speech recognition needs Chrome on Android.';$('#mic').disabled=true}
+  try{surahs=await api('surah')}catch{$('#msg').textContent='Connect to the internet once to load the Quran text.';return}
+  $('#surah').innerHTML=surahs.map(s=>`<option value="${s.number}">${s.number}. ${s.name} (${s.englishName})</option>`).join('');
+  const last=store.get('last',{s:1,f:1});$('#surah').value=last.s;await loadSurah(last.f);
+}
+async function loadSurah(f=1){
+  const n=+$('#surah').value;ayahs=(await api(`surah/${n}/quran-uthmani`)).ayahs;try{tj=(await api(`surah/${n}/quran-tajweed`)).ayahs}catch{tj=[]}
+  const opts=ayahs.map((_,i)=>`<option value="${i+1}">${i+1}</option>`).join('');
+  $('#from').innerHTML=opts;$('#to').innerHTML=opts;$('#from').value=f;$('#to').value=Math.min(ayahs.length,+f+2);
+  build();
+}
+function build(){
+  stop();const n=+$('#surah').value,f=+$('#from').value;let t=+$('#to').value;if(t<f){t=f;$('#to').value=f}
+  words=[];
+  for(let i=f-1;i<t;i++){const src=(tj.length===ayahs.length?tj[i]:ayahs[i]).text;let ws=src.trim().split(/\s+/);
+    if(i===0&&n!==1&&n!==9&&ws.length>4&&norm(strip(ws.slice(0,4).join(''))).startsWith('بسماللهالرحمنالرحيم'))ws=ws.slice(4);
+    ws.forEach(w=>words.push({t:html(w),n:norm(strip(w)),a:i+1}));words.push({end:i+1})}
+  const real=words.filter(w=>!w.end);words=real.length?words:[];
+  base={states:[],p:0};cur={st:[],p:0};counted={ok:0,t:0};paint();$('#msg').textContent='Tap Recite and read aloud. Words turn green as you go.';
+  store.set('last',{s:n,f});
+}
+// words array keeps end markers; matching works on real words only
+const real=()=>words.filter(w=>!w.end);
+function run(spoken){
+  const R=real(),st=base.states.slice();let p=base.p;
+  for(const raw of spoken){const w=norm(raw);if(!w)continue;let hit=-1;
+    for(let k=0;k<4&&p+k<R.length;k++)if(sim(w,R[p+k].n)>=.72){hit=p+k;break}
+    if(hit>=0){for(let i=p;i<hit;i++)st[i]='miss';st[hit]='ok';p=hit+1}else if(p<R.length)st[p]='bad'}
+  return{st,p}
+}
+function paint(){
+  let i=0;$('#text').innerHTML=words.map(w=>{if(w.end)return`<span class="end">﴿${ar(w.end)}﴾</span> `;
+    const c=cur.st[i]||'',now=listening&&i===cur.p?' cur':'';i++;return`<span class="w ${c}${now}">${w.t}</span> `}).join('');
+  const R=real();if(R.length&&cur.p>=R.length&&listening){finish()}
+}
+function finish(){
+  stop();const R=real(),ok=cur.st.filter(s=>s==='ok').length;bumpStreak();
+  $('#msg').textContent=`Done: ${ok} of ${R.length} words correct (${Math.round(ok/R.length*100)}%). Green = correct, red = misread, struck = skipped.`;
+}
+function start(){
+  if(!SR||!real().length)return;listening=true;$('#mic').classList.add('on');$('#mic').textContent='Stop';
+  cur={st:base.states.slice(),p:base.p};if(!timer)watch();
+  if(NATIVE){window.__speech=t=>{touch();cur=run(t.trim().split(/\s+/));paint()};window.__speechEnd=()=>{if(listening){base={states:cur.st.slice(),p:cur.p};Native.start()}};window.__speechErr=c=>{$('#msg').textContent=c==='perm'?'Allow microphone access for Tilawa in phone settings.':c==='unavailable'?'No speech recognition service found. Install or update the Google app.':'Speech recognition error ('+c+'). Check your internet connection.';stop()};Native.start();$('#msg').textContent='Listening…';paint();return}
+  rec=new SR();rec.lang='ar-SA';rec.continuous=true;rec.interimResults=true;
+  rec.onresult=e=>{touch();let t='';for(let i=0;i<e.results.length;i++)t+=e.results[i][0].transcript+' ';cur=run(t.trim().split(/\s+/));paint()};
+  rec.onend=()=>{if(listening){base={states:cur.st.slice(),p:cur.p};try{start()}catch{}}};
+  rec.onerror=e=>{if(e.error==='not-allowed'){$('#msg').textContent='Allow microphone access for this site in Chrome settings.';stop()}};
+  rec.start();$('#msg').textContent='Listening…';paint();
+}
+const SILENCE_MS=2500;let lastSpeech=0,heard=false,timer=null;
+function touch(){heard=true;lastSpeech=Date.now()}
+function watch(){clearInterval(timer);heard=false;lastSpeech=Date.now();timer=setInterval(()=>{if(!listening)return;const idle=Date.now()-lastSpeech;if((heard&&idle>SILENCE_MS)||idle>15000)pause()},400)}
+function pause(){const h=heard;stop();$('#msg').textContent=h?'Paused. Tap Recite to continue from where you stopped.':'No speech heard. Tap Recite and try again.'}
+function stop(){listening=false;clearInterval(timer);timer=null;base={states:cur.st.slice(),p:cur.p};tally();if(NATIVE)try{Native.stop()}catch{}if(rec){rec.onend=null;try{rec.stop()}catch{}rec=null}$('#mic').classList.remove('on');$('#mic').textContent='Recite';paint()}
+let hideMode=store.get('hide',false);
+function applyHide(){$('#text').classList.toggle('hide',hideMode);$('#hide').classList.toggle('on',hideMode);$('#hide').textContent=hideMode?'Hide: on':'Hide: off'}
+$('#hide').onclick=()=>{hideMode=!hideMode;store.set('hide',hideMode);applyHide()};
+applyHide();
+let tjMode=store.get('tj',false);
+function applyTj(){$('#text').classList.toggle('tj',tjMode);$('#tj').classList.toggle('on',tjMode);$('#tj').textContent=tjMode?'Tajweed: on':'Tajweed: off';$('#legend').hidden=!tjMode}
+$('#tj').onclick=()=>{tjMode=!tjMode;store.set('tj',tjMode);applyTj()};
+applyTj();
+const rem=store.get('rem',{on:false,t:'20:00'});
+function setRem(){const[h,m]=rem.t.split(':').map(Number);Native.setReminder(h,m)}
+function applyRem(){$('#remTime').value=rem.t;$('#remBtn').textContent=rem.on?'Reminder: on':'Reminder: off';$('#remBtn').classList.toggle('on',rem.on)}
+if(NATIVE){$('#rem').hidden=false;applyRem();if(rem.on)setRem();
+  $('#remBtn').onclick=()=>{rem.on=!rem.on;rem.t=$('#remTime').value||rem.t;store.set('rem',rem);if(rem.on)setRem();else Native.clearReminder();applyRem()};
+  $('#remTime').onchange=()=>{rem.t=$('#remTime').value||rem.t;store.set('rem',rem);if(rem.on)setRem()}}
+$('#mic').onclick=()=>listening?stop():start();
+$('#reset').onclick=build;
+$('#surah').onchange=()=>loadSurah(1);$('#from').onchange=build;$('#to').onchange=build;
+init();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
